@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRISPR-Cas9 互動教學動畫｜NCHU 農藝學系</title>
+<meta name="description" content="CRISPR-Cas9 的 DNA 解旋配對，以及 NHEJ 與 HDR 修復路徑的互動視覺化教材">
+<style>
+  :root {
+    --bg: #FAF9F5;
+    --surface: #FFFFFF;
+    --surface-2: #F1EFE8;
+    --text: #2C2C2A;
+    --text-secondary: #5F5E5A;
+    --text-tertiary: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-strong: rgba(0,0,0,0.24);
+    --info: #185FA5;
+    --info-bg: #E6F1FB;
+    --success: #0F6E56;
+    --danger: #A32D2D;
+    --accent: #534AB7;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1F1E1B;
+      --surface: #2A2926;
+      --surface-2: #333330;
+      --text: #E8E6DE;
+      --text-secondary: #B4B2A9;
+      --text-tertiary: #888780;
+      --border: rgba(255,255,255,0.1);
+      --border-strong: rgba(255,255,255,0.2);
+      --info: #85B7EB;
+      --info-bg: #0C447C;
+      --success: #5DCAA5;
+      --danger: #F09595;
+      --accent: #AFA9EC;
+    }
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 2rem 1.25rem 4rem;
+  }
+
+  header {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  h1 {
+    font-size: 24px;
+    font-weight: 500;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .subtitle {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin: 0;
+  }
+
+  .meta {
+    color: var(--text-tertiary);
+    font-size: 12px;
+    margin-top: 8px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 1.5rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .tab {
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+  }
+
+  .tab:hover { color: var(--text); }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  h2 {
+    font-size: 18px;
+    font-weight: 500;
+    margin: 0 0 4px;
+  }
+
+  .section-desc {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin: 0 0 1.25rem;
+  }
+
+  .widget-container {
+    background: var(--surface-2);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 1rem 0;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin: 0 0 1rem;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    min-width: 240px;
+  }
+
+  .slider-group label {
+    white-space: nowrap;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    background: var(--border-strong);
+    border-radius: 2px;
+    outline: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+
+  button {
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    background: transparent;
+    color: var(--text);
+    border: 0.5px solid var(--border-strong);
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all .15s;
+  }
+
+  button:hover { background: var(--surface-2); }
+  button:active { transform: scale(0.98); }
+
+  .path-btn {
+    flex: 1;
+    min-width: 140px;
+    padding: 10px 16px;
+  }
+
+  .path-btn.active {
+    background: var(--info-bg);
+    border-color: var(--info);
+    color: var(--info);
+  }
+
+  .out-readout {
+    min-width: 60px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .legend-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .info-card {
+    padding: 12px;
+    background: var(--surface-2);
+    border-radius: 8px;
+  }
+
+  .info-label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+
+  .info-value {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .info-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  .outcome-card {
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 0.5px solid var(--border);
+    background: var(--surface);
+    font-size: 13px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    color: var(--text-secondary);
+  }
+
+  .teaching-notes {
+    margin-top: 2rem;
+    padding: 1.25rem 1.5rem;
+    background: var(--surface);
+    border-radius: 12px;
+    border: 0.5px solid var(--border);
+  }
+
+  .teaching-notes h3 {
+    font-size: 15px;
+    font-weight: 500;
+    margin: 0 0 10px;
+    color: var(--accent);
+  }
+
+  .teaching-notes ul {
+    margin: 0;
+    padding-left: 20px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+  }
+
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 0.5px solid var(--border);
+    font-size: 12px;
+    color: var(--text-tertiary);
+    text-align: center;
+  }
+
+  footer a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    border-bottom: 0.5px dashed var(--text-tertiary);
+  }
+
+  footer a:hover { color: var(--text); }
+
+  svg { display: block; max-width: 100%; height: auto; }
+
+  @media (max-width: 600px) {
+    .container { padding: 1.25rem 0.75rem 3rem; }
+    h1 { font-size: 20px; }
+    .tab { padding: 8px 12px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<header>
+  <h1>CRISPR-Cas9 互動教學動畫</h1>
+  <p class="subtitle">DNA 解旋配對、雙股斷裂修復的分子機制視覺化</p>
+  <p class="meta">國立中興大學 農藝學系｜植物生物技術教材</p>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab active" data-panel="panel-1">第一階段：解旋與配對</button>
+  <button class="tab" data-panel="panel-2">第二階段：NHEJ vs HDR 修復</button>
+</div>
+
+<section id="panel-1" class="panel active">
+  <h2>DNA 雙股解旋與 sgRNA 配對</h2>
+  <p class="section-desc">Cas9 透過 sgRNA 導引，辨識 PAM 後解開 DNA 雙股，並與目標股進行鹼基配對</p>
+
+  <div class="controls">
+    <div class="slider-group">
+      <label>解旋進度</label>
+      <input type="range" id="prog1" min="0" max="100" value="0" step="1">
+      <span id="prog1-out" class="out-readout">0%</span>
+    </div>
+    <button id="play1">播放</button>
+    <button id="cut1">模擬切割</button>
+    <button id="reset1">重置</button>
+  </div>
+
+  <div class="widget-container">
+    <svg id="stage1" width="100%" viewBox="0 0 680 360" role="img">
+      <title>Cas9-sgRNA 解旋 DNA 並配對</title>
+      <desc>上股、sgRNA、下股的鹼基配對示意</desc>
+      <g id="cas9">
+        <ellipse cx="340" cy="180" rx="240" ry="90" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5" opacity="0.55"/>
+        <text x="340" y="82" text-anchor="middle" font-size="12" fill="#3C3489" font-weight="500">Cas9 蛋白</text>
+      </g>
+      <g id="top-strand"></g>
+      <g id="sgrna"></g>
+      <g id="bottom-strand"></g>
+      <g id="rungs"></g>
+      <g id="pam"></g>
+      <g id="cut-marks" opacity="0"></g>
+      <text x="40"  y="340" font-size="12" fill="#5F5E5A">5′</text>
+      <text x="632" y="340" font-size="12" fill="#5F5E5A">3′</text>
+      <text x="40"  y="30"  font-size="12" fill="#5F5E5A">3′</text>
+      <text x="632" y="30"  font-size="12" fill="#5F5E5A">5′</text>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><span class="legend-swatch" style="background:#378ADD"></span>target DNA 上股</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#1D9E75"></span>target DNA 下股</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#D85A30"></span>sgRNA (guide)</span>
+    <span class="legend-item"><span class="legend-swatch" style="background:#BA7517"></span>PAM (NGG)</span>
+  </div>
+
+  <div class="teaching-notes">
+    <h3>教學重點</h3>
+    <ul>
+      <li>Cas9 先辨識 PAM 序列（NGG）才開始解旋，PAM 是辨識的起點而非終點</li>
+      <li>sgRNA 只與下方的目標股配對，上股被排擠形成 R-loop 結構</li>
+      <li>切割位點固定在 PAM 上游約 3 bp 處，由 HNH 和 RuvC 兩個結構域各切一刀</li>
+      <li>沒有 PAM 就沒有解旋的熱力學觸發，也是細菌辨識「自我 vs 非我」的關鍵</li>
+    </ul>
+  </div>
+</section>
+
+<section id="panel-2" class="panel">
+  <h2>NHEJ 與 HDR 修復路徑比較</h2>
+  <p class="section-desc">Cas9 造成雙股斷裂後，細胞啟動兩條修復路徑，選擇不同路徑會產生截然不同的編輯結果</p>
+
+  <div class="controls" style="margin-bottom: 12px;">
+    <button id="btn-nhej" class="path-btn">NHEJ 非同源端接</button>
+    <button id="btn-hdr" class="path-btn">HDR 同源重組修復</button>
+  </div>
+
+  <div class="controls">
+    <div class="slider-group">
+      <label>修復進度</label>
+      <input type="range" id="prog2" min="0" max="100" value="0" step="1">
+      <span id="stage2-out" class="out-readout">步驟 1 / 4</span>
+    </div>
+    <button id="play2">播放</button>
+    <button id="reset2">重置</button>
+  </div>
+
+  <div class="widget-container">
+    <svg id="stage2" width="100%" viewBox="0 0 680 340" role="img">
+      <title>NHEJ 和 HDR 的 DNA 修復過程比較</title>
+      <desc>雙股斷裂後兩種修復路徑的分子機制</desc>
+      <text id="step-title" x="340" y="36" text-anchor="middle" font-size="14" fill="#3C3489" font-weight="500">步驟 1：Cas9 造成雙股斷裂 (DSB)</text>
+      <text id="step-desc" x="340" y="56" text-anchor="middle" font-size="12" fill="#5F5E5A">Cas9 在 PAM 上游 3 bp 處產生平鈍末端斷裂</text>
+      <g id="left-top"></g>
+      <g id="left-bot"></g>
+      <g id="right-top"></g>
+      <g id="right-bot"></g>
+      <g id="rungs-l"></g>
+      <g id="rungs-r"></g>
+      <g id="proteins" opacity="0"></g>
+      <g id="donor" opacity="0"></g>
+      <g id="insert-mark" opacity="0"></g>
+      <g id="deletion-mark" opacity="0"></g>
+    </svg>
+  </div>
+
+  <div id="outcome-card" class="outcome-card">
+    點選上方按鈕選擇修復路徑，再拖動進度條或按播放觀察過程
+  </div>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-label">NHEJ 發生時機</div>
+      <div class="info-value">整個細胞週期</div>
+      <div class="info-sub">G1 期為主，效率高</div>
+    </div>
+    <div class="info-card">
+      <div class="info-label">HDR 發生時機</div>
+      <div class="info-value">僅限 S / G2 期</div>
+      <div class="info-sub">需要姊妹染色分體或 donor</div>
+    </div>
+    <div class="info-card">
+      <div class="info-label">發生頻率</div>
+      <div class="info-value">NHEJ ≈ 70–90%</div>
+      <div class="info-sub">HDR 通常 &lt; 10%</div>
+    </div>
+  </div>
+
+  <div class="teaching-notes">
+    <h3>教學重點</h3>
+    <ul>
+      <li>NHEJ 快速但不精準，常產生 indel，適合做基因敲除（knockout）</li>
+      <li>HDR 精準但效率低，需要 donor DNA 當模板，適合精準編輯（knock-in）</li>
+      <li>Ku70/80 搶先結合斷端，會把修復路徑推向 NHEJ，這是 HDR 難做的主因之一</li>
+      <li>提升 HDR 效率的策略：細胞週期同步化、小分子抑制 DNA-PKcs、或改用 base/prime editing</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <p>主要參考文獻：Jiang &amp; Doudna (2017) <em>Annu. Rev. Biophys.</em>；Anzalone et al. (2020) <em>Nat. Biotechnol.</em>；Ceccaldi et al. (2016) <em>Trends Cell Biol.</em></p>
+  <p style="margin-top: 8px;">本教材以互動方式呈現，歡迎自由使用於教學用途</p>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  const tabs = document.querySelectorAll('.tab');
+  const panels = document.querySelectorAll('.panel');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      panels.forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById(tab.dataset.panel).classList.add('active');
+    });
+  });
+})();
+
+(function(){
+  const BASES = ['A','T','G','C','A','C','G','T','A','G','C','T','A','G','G','C','A','T','G','C'];
+  const COMP  = {A:'T',T:'A',G:'C',C:'G'};
+  const RCOMP = {A:'U',T:'A',G:'C',C:'G'};
+  const N = BASES.length;
+  const x0 = 70, gap = 27;
+  const yTop = 140, yMid = 180, yBot = 220;
+  const PAM_START = 16;
+
+  const topG = document.getElementById('top-strand');
+  const botG = document.getElementById('bottom-strand');
+  const rnaG = document.getElementById('sgrna');
+  const rungG = document.getElementById('rungs');
+  const pamG = document.getElementById('pam');
+  const cutG = document.getElementById('cut-marks');
+
+  function baseNode(x, y, ch, color) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('x', x-10); rect.setAttribute('y', y-10);
+    rect.setAttribute('width', 20); rect.setAttribute('height', 20);
+    rect.setAttribute('rx', 4);
+    rect.setAttribute('fill', color); rect.setAttribute('opacity','0.9');
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x', x); t.setAttribute('y', y+4);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('font-size','12'); t.setAttribute('font-weight','500');
+    t.setAttribute('fill','#fff'); t.textContent = ch;
+    g.appendChild(rect); g.appendChild(t);
+    return g;
+  }
+
+  const topNodes = [], botNodes = [], rnaNodes = [], rungs = [];
+
+  for (let i=0;i<N;i++){
+    const x = x0 + i*gap;
+    const isPam = i >= PAM_START;
+    const topN = baseNode(x, yTop, BASES[i], isPam ? '#BA7517' : '#378ADD');
+    const botN = baseNode(x, yBot, COMP[BASES[i]], isPam ? '#BA7517' : '#1D9E75');
+    topG.appendChild(topN); botG.appendChild(botN);
+    topNodes.push(topN); botNodes.push(botN);
+
+    if (i < PAM_START) {
+      const rna = baseNode(x, yMid, RCOMP[BASES[i]], '#D85A30');
+      rna.setAttribute('opacity','0');
+      rnaG.appendChild(rna);
+      rnaNodes.push(rna);
+    }
+
+    const rung = document.createElementNS('http://www.w3.org/2000/svg','line');
+    rung.setAttribute('x1', x); rung.setAttribute('x2', x);
+    rung.setAttribute('y1', yTop+10); rung.setAttribute('y2', yBot-10);
+    rung.setAttribute('stroke', '#888780'); rung.setAttribute('stroke-width','1');
+    rung.setAttribute('opacity', isPam ? '0.35' : '0.5');
+    rungG.appendChild(rung);
+    rungs.push(rung);
+  }
+
+  const pamLabel = document.createElementNS('http://www.w3.org/2000/svg','text');
+  pamLabel.setAttribute('x', x0 + (PAM_START + 1.5)*gap);
+  pamLabel.setAttribute('y', 118);
+  pamLabel.setAttribute('text-anchor','middle');
+  pamLabel.setAttribute('font-size','11');
+  pamLabel.setAttribute('fill','#854F0B');
+  pamLabel.setAttribute('font-weight','500');
+  pamLabel.textContent = 'PAM';
+  pamG.appendChild(pamLabel);
+
+  const cutX = x0 + (PAM_START - 3)*gap;
+  const cutLine1 = document.createElementNS('http://www.w3.org/2000/svg','line');
+  cutLine1.setAttribute('x1', cutX-6); cutLine1.setAttribute('x2', cutX+6);
+  cutLine1.setAttribute('y1', yTop); cutLine1.setAttribute('y2', yTop);
+  cutLine1.setAttribute('stroke','#A32D2D'); cutLine1.setAttribute('stroke-width','3');
+  cutLine1.setAttribute('stroke-linecap','round');
+  const cutLine2 = document.createElementNS('http://www.w3.org/2000/svg','line');
+  cutLine2.setAttribute('x1', cutX-6); cutLine2.setAttribute('x2', cutX+6);
+  cutLine2.setAttribute('y1', yBot); cutLine2.setAttribute('y2', yBot);
+  cutLine2.setAttribute('stroke','#A32D2D'); cutLine2.setAttribute('stroke-width','3');
+  cutLine2.setAttribute('stroke-linecap','round');
+  const cutLabel = document.createElementNS('http://www.w3.org/2000/svg','text');
+  cutLabel.setAttribute('x', cutX); cutLabel.setAttribute('y', 280);
+  cutLabel.setAttribute('text-anchor','middle');
+  cutLabel.setAttribute('font-size','12');
+  cutLabel.setAttribute('fill','#A32D2D');
+  cutLabel.setAttribute('font-weight','500');
+  cutLabel.textContent = 'Cas9 切割位點 (PAM 前 3 bp)';
+  cutG.appendChild(cutLine1); cutG.appendChild(cutLine2); cutG.appendChild(cutLabel);
+
+  const progEl = document.getElementById('prog1');
+  const outEl = document.getElementById('prog1-out');
+  const playBtn = document.getElementById('play1');
+  const cutBtn = document.getElementById('cut1');
+  const resetBtn = document.getElementById('reset1');
+
+  function update(p) {
+    outEl.textContent = Math.round(p) + '%';
+    const rungCount = PAM_START;
+    const opened = (p/100) * rungCount;
+
+    for (let i=0;i<rungCount;i++){
+      const strength = Math.max(0, Math.min(1, opened - i));
+      const offset = 18 * strength;
+      topNodes[i].setAttribute('transform', `translate(0, ${-offset})`);
+      botNodes[i].setAttribute('transform', `translate(0, ${offset})`);
+      rungs[i].setAttribute('opacity', (0.5 * (1 - strength)).toFixed(2));
+      rnaNodes[i].setAttribute('opacity', strength.toFixed(2));
+      rnaNodes[i].setAttribute('transform', `translate(0, ${(1-strength)*-12})`);
+    }
+  }
+
+  progEl.addEventListener('input', e => update(+e.target.value));
+
+  let playing = false, raf = null;
+  playBtn.addEventListener('click', () => {
+    if (playing) {
+      playing = false; cancelAnimationFrame(raf); playBtn.textContent = '播放'; return;
+    }
+    playing = true; playBtn.textContent = '暫停';
+    const start = performance.now();
+    const from = +progEl.value;
+    const to = 100;
+    const dur = Math.max(500, (to - from) * 30);
+    function step(now){
+      if (!playing) return;
+      const t = Math.min(1, (now - start)/dur);
+      const v = from + (to - from)*t;
+      progEl.value = v; update(v);
+      if (t < 1) raf = requestAnimationFrame(step);
+      else { playing = false; playBtn.textContent = '播放'; }
+    }
+    raf = requestAnimationFrame(step);
+  });
+
+  cutBtn.addEventListener('click', () => {
+    if (+progEl.value < 100) { progEl.value = 100; update(100); }
+    cutG.setAttribute('opacity', cutG.getAttribute('opacity') === '1' ? '0' : '1');
+  });
+
+  resetBtn.addEventListener('click', () => {
+    playing = false; cancelAnimationFrame(raf); playBtn.textContent = '播放';
+    progEl.value = 0; update(0); cutG.setAttribute('opacity','0');
+  });
+
+  update(0);
+})();
+
+(function(){
+  const LEFT_BASES  = ['A','T','G','C','A','C','G','T','A','G'];
+  const RIGHT_BASES = ['C','T','A','G','G','C','A','T','G','C'];
+  const COMP = {A:'T',T:'A',G:'C',C:'G'};
+  const gap = 26;
+  const xLeftStart = 70;
+  const xRightStart = 380;
+  const yTop = 170, yBot = 220;
+
+  function baseNode(x, y, ch, color, opacity){
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+    rect.setAttribute('x', x-10); rect.setAttribute('y', y-10);
+    rect.setAttribute('width', 20); rect.setAttribute('height', 20);
+    rect.setAttribute('rx', 4);
+    rect.setAttribute('fill', color); rect.setAttribute('opacity', opacity ?? 0.9);
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x', x); t.setAttribute('y', y+4);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('font-size','12'); t.setAttribute('font-weight','500');
+    t.setAttribute('fill','#fff'); t.textContent = ch;
+    g.appendChild(rect); g.appendChild(t);
+    return g;
+  }
+
+  const leftTopG = document.getElementById('left-top');
+  const leftBotG = document.getElementById('left-bot');
+  const rightTopG = document.getElementById('right-top');
+  const rightBotG = document.getElementById('right-bot');
+  const rungsL = document.getElementById('rungs-l');
+  const rungsR = document.getElementById('rungs-r');
+  const proteinsG = document.getElementById('proteins');
+  const donorG = document.getElementById('donor');
+  const insertMarkG = document.getElementById('insert-mark');
+  const deletionMarkG = document.getElementById('deletion-mark');
+
+  const leftTopNodes = [], leftBotNodes = [], rightTopNodes = [], rightBotNodes = [];
+
+  for (let i=0;i<LEFT_BASES.length;i++){
+    const x = xLeftStart + i*gap;
+    const tn = baseNode(x, yTop, LEFT_BASES[i], '#378ADD');
+    const bn = baseNode(x, yBot, COMP[LEFT_BASES[i]], '#1D9E75');
+    leftTopG.appendChild(tn); leftBotG.appendChild(bn);
+    leftTopNodes.push(tn); leftBotNodes.push(bn);
+    const rung = document.createElementNS('http://www.w3.org/2000/svg','line');
+    rung.setAttribute('x1',x); rung.setAttribute('x2',x);
+    rung.setAttribute('y1',yTop+10); rung.setAttribute('y2',yBot-10);
+    rung.setAttribute('stroke','#888780'); rung.setAttribute('stroke-width','1'); rung.setAttribute('opacity','0.4');
+    rungsL.appendChild(rung);
+  }
+
+  for (let i=0;i<RIGHT_BASES.length;i++){
+    const x = xRightStart + i*gap;
+    const tn = baseNode(x, yTop, RIGHT_BASES[i], '#378ADD');
+    const bn = baseNode(x, yBot, COMP[RIGHT_BASES[i]], '#1D9E75');
+    rightTopG.appendChild(tn); rightBotG.appendChild(bn);
+    rightTopNodes.push(tn); rightBotNodes.push(bn);
+    const rung = document.createElementNS('http://www.w3.org/2000/svg','line');
+    rung.setAttribute('x1',x); rung.setAttribute('x2',x);
+    rung.setAttribute('y1',yTop+10); rung.setAttribute('y2',yBot-10);
+    rung.setAttribute('stroke','#888780'); rung.setAttribute('stroke-width','1'); rung.setAttribute('opacity','0.4');
+    rungsR.appendChild(rung);
+  }
+
+  const progEl = document.getElementById('prog2');
+  const stageOut = document.getElementById('stage2-out');
+  const stepTitle = document.getElementById('step-title');
+  const stepDesc = document.getElementById('step-desc');
+  const outcomeCard = document.getElementById('outcome-card');
+  const btnNhej = document.getElementById('btn-nhej');
+  const btnHdr = document.getElementById('btn-hdr');
+
+  let currentPath = null;
+
+  const STEPS = {
+    nhej: [
+      { title:'步驟 1：Cas9 造成雙股斷裂 (DSB)', desc:'兩側 DNA 末端分離，留下平鈍末端' },
+      { title:'步驟 2：Ku70/Ku80 結合斷裂端', desc:'Ku 複合體保護末端並招募 DNA-PKcs' },
+      { title:'步驟 3：末端加工（常有小缺失或插入）', desc:'Artemis 等酵素修剪末端，序列可能遺失' },
+      { title:'步驟 4：LigIV 連接（形成 indel）', desc:'修復完成，但常產生插入或缺失突變' }
+    ],
+    hdr: [
+      { title:'步驟 1：Cas9 造成雙股斷裂 (DSB)', desc:'兩側 DNA 末端分離，留下平鈍末端' },
+      { title:'步驟 2：MRN 複合體進行末端切削', desc:'產生 3′ 單股突出端 (resection)' },
+      { title:'步驟 3：donor DNA 作為模板配對', desc:'RAD51 介導同源股入侵 donor template' },
+      { title:'步驟 4：精準修復（可插入設計序列）', desc:'以 donor 為模板合成，達成精準編輯' }
+    ]
+  };
+
+  const KU_COLOR = '#7F77DD';
+  const MRN_COLOR = '#D4537E';
+  const RAD51_COLOR = '#EF9F27';
+  const LIG_COLOR = '#5DCAA5';
+
+  function clearProteins(){ proteinsG.innerHTML = ''; proteinsG.setAttribute('opacity','0'); }
+  function clearDonor(){ donorG.innerHTML = ''; donorG.setAttribute('opacity','0'); }
+  function clearMarks(){
+    insertMarkG.innerHTML = ''; insertMarkG.setAttribute('opacity','0');
+    deletionMarkG.innerHTML = ''; deletionMarkG.setAttribute('opacity','0');
+  }
+
+  function addProteinBlob(cx, cy, label, color){
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    const e = document.createElementNS('http://www.w3.org/2000/svg','ellipse');
+    e.setAttribute('cx',cx); e.setAttribute('cy',cy);
+    e.setAttribute('rx',32); e.setAttribute('ry',22);
+    e.setAttribute('fill',color); e.setAttribute('opacity','0.25');
+    e.setAttribute('stroke',color); e.setAttribute('stroke-width','0.5');
+    const t = document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',cx); t.setAttribute('y',cy+4);
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('font-size','11'); t.setAttribute('font-weight','500');
+    t.setAttribute('fill',color);
+    t.textContent = label;
+    g.appendChild(e); g.appendChild(t);
+    return g;
+  }
+
+  function setGap(extraGap){
+    leftTopG.setAttribute('transform', `translate(${-extraGap}, 0)`);
+    leftBotG.setAttribute('transform', `translate(${-extraGap}, 0)`);
+    rungsL.setAttribute('transform', `translate(${-extraGap}, 0)`);
+    rightTopG.setAttribute('transform', `translate(${extraGap}, 0)`);
+    rightBotG.setAttribute('transform', `translate(${extraGap}, 0)`);
+    rungsR.setAttribute('transform', `translate(${extraGap}, 0)`);
+  }
+
+  function setResection(amount){
+    for (let i=0;i<leftBotNodes.length;i++){
+      const fromRight = leftBotNodes.length - 1 - i;
+      leftBotNodes[i].setAttribute('opacity', fromRight < amount ? '0.15' : '0.9');
+    }
+    for (let i=0;i<rightTopNodes.length;i++){
+      rightTopNodes[i].setAttribute('opacity', i < amount ? '0.15' : '0.9');
+    }
+  }
+
+  function resetAll(){
+    setGap(0);
+    setResection(0);
+    for (const n of [...leftTopNodes, ...leftBotNodes, ...rightTopNodes, ...rightBotNodes]){
+      n.setAttribute('opacity','0.9');
+    }
+    clearProteins(); clearDonor(); clearMarks();
+  }
+
+  function renderNHEJ(p){
+    resetAll();
+    let step = 0;
+    if (p < 25) step = 0;
+    else if (p < 50) step = 1;
+    else if (p < 75) step = 2;
+    else step = 3;
+
+    const s = STEPS.nhej[step];
+    stepTitle.textContent = s.title;
+    stepDesc.textContent = s.desc;
+    stageOut.textContent = `步驟 ${step+1} / 4`;
+
+    if (step === 0){
+      setGap(30);
+    } else if (step === 1){
+      setGap(24);
+      proteinsG.setAttribute('opacity','1');
+      proteinsG.appendChild(addProteinBlob(xLeftStart + 9*gap - 14, (yTop+yBot)/2, 'Ku70/80', KU_COLOR));
+      proteinsG.appendChild(addProteinBlob(xRightStart + 14, (yTop+yBot)/2, 'Ku70/80', KU_COLOR));
+    } else if (step === 2){
+      setGap(12);
+      proteinsG.setAttribute('opacity','1');
+      proteinsG.appendChild(addProteinBlob((xLeftStart + 9*gap + xRightStart)/2, (yTop+yBot)/2 - 50, 'Artemis', '#534AB7'));
+      leftTopNodes[9].setAttribute('opacity','0.15');
+      leftBotNodes[9].setAttribute('opacity','0.15');
+      rightTopNodes[0].setAttribute('opacity','0.15');
+      rightBotNodes[0].setAttribute('opacity','0.15');
+    } else if (step === 3){
+      setGap(0);
+      proteinsG.setAttribute('opacity','1');
+      proteinsG.appendChild(addProteinBlob((xLeftStart + 9*gap + xRightStart)/2, (yTop+yBot)/2 + 50, 'LigIV', LIG_COLOR));
+      leftTopNodes[9].setAttribute('opacity','0.15');
+      leftBotNodes[9].setAttribute('opacity','0.15');
+      rightTopNodes[0].setAttribute('opacity','0.15');
+      rightBotNodes[0].setAttribute('opacity','0.15');
+      deletionMarkG.setAttribute('opacity','1');
+      const markX = (xLeftStart + 9*gap + xRightStart)/2;
+      const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      rect.setAttribute('x', markX - 22); rect.setAttribute('y', yTop - 18);
+      rect.setAttribute('width', 44); rect.setAttribute('height', yBot - yTop + 36);
+      rect.setAttribute('rx', 6);
+      rect.setAttribute('fill','none'); rect.setAttribute('stroke','#A32D2D');
+      rect.setAttribute('stroke-width','1.5'); rect.setAttribute('stroke-dasharray','4 3');
+      const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+      label.setAttribute('x', markX); label.setAttribute('y', yBot + 42);
+      label.setAttribute('text-anchor','middle');
+      label.setAttribute('font-size','12'); label.setAttribute('fill','#A32D2D'); label.setAttribute('font-weight','500');
+      label.textContent = 'indel（插入 / 缺失）';
+      deletionMarkG.appendChild(rect); deletionMarkG.appendChild(label);
+    }
+  }
+
+  function renderHDR(p){
+    resetAll();
+    let step = 0;
+    if (p < 25) step = 0;
+    else if (p < 50) step = 1;
+    else if (p < 75) step = 2;
+    else step = 3;
+
+    const s = STEPS.hdr[step];
+    stepTitle.textContent = s.title;
+    stepDesc.textContent = s.desc;
+    stageOut.textContent = `步驟 ${step+1} / 4`;
+
+    if (step === 0){
+      setGap(30);
+    } else if (step === 1){
+      setGap(36);
+      setResection(4);
+      proteinsG.setAttribute('opacity','1');
+      proteinsG.appendChild(addProteinBlob(xLeftStart + 9*gap - 20, (yTop+yBot)/2, 'MRN', MRN_COLOR));
+      proteinsG.appendChild(addProteinBlob(xRightStart + 20, (yTop+yBot)/2, 'MRN', MRN_COLOR));
+    } else if (step === 2){
+      setGap(40);
+      setResection(4);
+      donorG.setAttribute('opacity','1');
+      const donorY = yBot + 80;
+      const donorStart = xLeftStart + 4*gap;
+      const donorSeq = ['A','T','G','C','A','G','T','C','A','T','G','C'];
+      for (let i=0;i<12;i++){
+        const x = donorStart + i*gap;
+        let color = '#EF9F27';
+        if (i >= 5 && i <= 6) { color = '#D85A30'; }
+        donorG.appendChild(baseNode(x, donorY, donorSeq[i], color));
+      }
+      const dLabel = document.createElementNS('http://www.w3.org/2000/svg','text');
+      dLabel.setAttribute('x', donorStart + 6*gap); dLabel.setAttribute('y', donorY + 28);
+      dLabel.setAttribute('text-anchor','middle');
+      dLabel.setAttribute('font-size','11'); dLabel.setAttribute('fill','#854F0B'); dLabel.setAttribute('font-weight','500');
+      dLabel.textContent = 'donor DNA（含設計插入序列）';
+      donorG.appendChild(dLabel);
+      proteinsG.setAttribute('opacity','1');
+      proteinsG.appendChild(addProteinBlob((xLeftStart + 9*gap + xRightStart + 40)/2, (yTop+yBot)/2 - 50, 'RAD51', RAD51_COLOR));
+    } else if (step === 3){
+      setGap(0);
+      const insertX1 = xLeftStart + 10*gap;
+      const insertX2 = xLeftStart + 11*gap;
+      insertMarkG.setAttribute('opacity','1');
+      insertMarkG.appendChild(baseNode(insertX1, yTop, 'G', '#D85A30'));
+      insertMarkG.appendChild(baseNode(insertX2, yTop, 'T', '#D85A30'));
+      insertMarkG.appendChild(baseNode(insertX1, yBot, 'C', '#D85A30'));
+      insertMarkG.appendChild(baseNode(insertX2, yBot, 'A', '#D85A30'));
+      const markRect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      markRect.setAttribute('x', insertX1 - 14); markRect.setAttribute('y', yTop - 18);
+      markRect.setAttribute('width', 54); markRect.setAttribute('height', yBot - yTop + 36);
+      markRect.setAttribute('rx', 6);
+      markRect.setAttribute('fill','none'); markRect.setAttribute('stroke','#0F6E56');
+      markRect.setAttribute('stroke-width','1.5'); markRect.setAttribute('stroke-dasharray','4 3');
+      const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+      label.setAttribute('x', (insertX1 + insertX2)/2); label.setAttribute('y', yBot + 42);
+      label.setAttribute('text-anchor','middle');
+      label.setAttribute('font-size','12'); label.setAttribute('fill','#0F6E56'); label.setAttribute('font-weight','500');
+      label.textContent = '精準插入 donor 序列';
+      insertMarkG.appendChild(markRect); insertMarkG.appendChild(label);
+      rightTopG.setAttribute('transform', `translate(52, 0)`);
+      rightBotG.setAttribute('transform', `translate(52, 0)`);
+      rungsR.setAttribute('transform', `translate(52, 0)`);
+    }
+  }
+
+  function render(){
+    if (!currentPath) return;
+    const p = +progEl.value;
+    if (currentPath === 'nhej') renderNHEJ(p);
+    else renderHDR(p);
+
+    if (p >= 75){
+      if (currentPath === 'nhej'){
+        outcomeCard.innerHTML = '<div><div style="font-weight:500;color:var(--danger);margin-bottom:2px">NHEJ 結果：基因敲除 (knockout)</div><div style="color:var(--text-secondary)">末端直接連接，常產生 indel 造成 frameshift 突變，適合用來「關掉」一個基因</div></div>';
+      } else {
+        outcomeCard.innerHTML = '<div><div style="font-weight:500;color:var(--success);margin-bottom:2px">HDR 結果：精準編輯 (knock-in)</div><div style="color:var(--text-secondary)">以 donor 為模板精準修復，可插入標籤、修正點突變或置換整段序列</div></div>';
+      }
+    } else {
+      outcomeCard.innerHTML = `<div style="color:var(--text-secondary)">${currentPath === 'nhej' ? 'NHEJ 路徑：快速但不精準' : 'HDR 路徑：精準但低效率'}</div>`;
+    }
+  }
+
+  function selectPath(path){
+    currentPath = path;
+    btnNhej.classList.toggle('active', path === 'nhej');
+    btnHdr.classList.toggle('active', path === 'hdr');
+    progEl.value = 0;
+    render();
+  }
+
+  btnNhej.addEventListener('click', () => selectPath('nhej'));
+  btnHdr.addEventListener('click', () => selectPath('hdr'));
+  progEl.addEventListener('input', render);
+
+  const playBtn = document.getElementById('play2');
+  const resetBtn = document.getElementById('reset2');
+  let playing = false, raf = null;
+
+  playBtn.addEventListener('click', () => {
+    if (!currentPath) selectPath('nhej');
+    if (playing){ playing = false; cancelAnimationFrame(raf); playBtn.textContent = '播放'; return; }
+    playing = true; playBtn.textContent = '暫停';
+    const from = +progEl.value >= 100 ? 0 : +progEl.value;
+    const to = 100;
+    const dur = 4000;
+    const start = performance.now();
+    progEl.value = from;
+    function step(now){
+      if (!playing) return;
+      const t = Math.min(1, (now - start)/dur);
+      const eased = t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2;
+      progEl.value = Math.round(from + (to-from)*eased);
+      render();
+      if (t < 1) raf = requestAnimationFrame(step);
+      else { playing = false; playBtn.textContent = '播放'; }
+    }
+    raf = requestAnimationFrame(step);
+  });
+
+  resetBtn.addEventListener('click', () => {
+    playing = false; cancelAnimationFrame(raf); playBtn.textContent = '播放';
+    progEl.value = 0; render();
+  });
+
+  selectPath('nhej');
+})();
+</script>
+
+</body>
+</html>
